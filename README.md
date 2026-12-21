@@ -4,4 +4,5 @@
 Куклин Максим: саундизайн, 3д моделирование
 Фурсов Даниил: Разработка концептов, анимацию, логика, кодинг
 
-![Image alt]([(https://github.com/bplapsha/Slay-the-backrooms/blob/main/photo_2026-12-21_17-16-30.jpg)])
+![Image alt]([(https://github.com/bplapsha/Slay-the-backrooms/raw/main/photo_2026-12-21_17-16-30.jpg)])
+![Image alt](https://github.com/{username}/{repository}/raw/{branch}/{path}/image.png)
