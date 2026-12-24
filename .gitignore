@@ -1,5 +1,8 @@
 # This .gitignore file should be placed at the root of your Unity project directory
-#
+# Sketchfab Plugin for Unity
+/[Aa]ssets/Sketchfab/
+/[Aa]ssets/Sketchfab.meta
+
 # Get latest from https://github.com/github/gitignore/blob/main/Unity.gitignore
 #
 # Recommended: add any editor/OS/tool-specific ignore rules from the Global/ templates as needed.
