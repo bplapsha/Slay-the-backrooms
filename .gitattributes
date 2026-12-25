@@ -1,0 +1,41 @@
+﻿# Unity YAML scene normalization
+* text=auto
+
+# Unity serialized assets (force LF to avoid cross-machine churn)
+*.cs      text eol=lf
+*.meta    text eol=lf
+*.unity   text eol=lf
+*.prefab  text eol=lf
+*.asset   text eol=lf
+*.anim    text eol=lf
+*.controller text eol=lf
+*.mat     text eol=lf
+*.shader  text eol=lf
+*.cginc   text eol=lf
+*.hlsl    text eol=lf
+*.compute text eol=lf
+*.json    text eol=lf
+*.asmdef  text eol=lf
+*.txt     text eol=lf
+*.md      text eol=lf
+
+# Binary assets
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.tga  binary
+*.psd  binary
+*.fbx  binary
+*.obj  binary
+*.blend binary
+*.wav  binary
+*.mp3  binary
+*.ogg  binary
+*.ttf  binary
+*.otf  binary
+*.dll  binary
+*.so   binary
+*.dylib binary
+*.exe  binary
+*.pdf  binary
+*.unitypackage binary

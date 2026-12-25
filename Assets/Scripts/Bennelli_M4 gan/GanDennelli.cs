@@ -1,5 +1,4 @@
-
-using UnityEngine;
+﻿using UnityEngine;
 using System.Collections;
 
 public class Shotgun : MonoBehaviour
@@ -23,44 +22,44 @@ public class Shotgun : MonoBehaviour
 
     [Header("Effects")]
     [SerializeField] private ParticleSystem muzzleFlash;
-    [SerializeField] private AudioSource shotSound;
+    [SerializeField] private AudioSource audioSource;
+    [SerializeField] private AudioClip shotClip;
+    [SerializeField] private AudioClip reloadClip;
+    [SerializeField] private AudioClip emptyClip;
+    [SerializeField] private AudioClip pumpOpenClip;
+    [SerializeField] private AudioClip pumpCloseClip;
 
     private float nextFireTime;
     private bool isReloading;
 
     private void Awake()
     {
-        // Автоматически ищем камеру внутри Player
         if (playerCamera == null)
         {
             PlayerMovement player = GetComponentInParent<PlayerMovement>();
-
             if (player != null)
-            {
                 playerCamera = player.GetComponentInChildren<Camera>();
-            }
         }
 
-        // Дополнительная попытка найти MainCamera
         if (playerCamera == null)
-        {
             playerCamera = Camera.main;
-        }
 
         if (playerCamera == null)
+            Debug.LogError("Shotgun: PlayerCamera not found.");
+
+        if (audioSource == null)
         {
-            Debug.LogError(
-                "Shotgun: Камера не найдена! Проверь PlayerCamera."
-            );
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+                audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;
         }
     }
 
     private void Update()
     {
-        if (isReloading)
-            return;
-
-        if (playerCamera == null)
+        if (isReloading || playerCamera == null)
             return;
 
         if (Input.GetMouseButtonDown(0))
@@ -72,64 +71,45 @@ public class Shotgun : MonoBehaviour
 
     private void Shoot()
     {
-        if (playerCamera == null)
-            return;
-
-        if (Time.time < nextFireTime)
+        if (playerCamera == null || Time.time < nextFireTime)
             return;
 
         if (currentAmmo <= 0)
         {
-            Debug.Log("Нет патронов! Нажми R для перезарядки.");
+            PlayClip(emptyClip);
+            Debug.Log("No ammo. Press R to reload.");
             return;
         }
 
         nextFireTime = Time.time + fireRate;
         currentAmmo--;
 
-        // Эффект выстрела
         if (muzzleFlash != null)
             muzzleFlash.Play();
 
-        // Звук выстрела
-        if (shotSound != null)
-            shotSound.Play();
+        PlayClip(shotClip);
 
-        // Выпускаем дробь
         for (int i = 0; i < pellets; i++)
         {
             Vector3 direction = playerCamera.transform.forward;
-
-            direction += playerCamera.transform.right *
-                         Random.Range(-spread, spread) / 100f;
-
-            direction += playerCamera.transform.up *
-                         Random.Range(-spread, spread) / 100f;
-
+            direction += playerCamera.transform.right * Random.Range(-spread, spread) / 100f;
+            direction += playerCamera.transform.up * Random.Range(-spread, spread) / 100f;
             direction.Normalize();
 
-            if (Physics.Raycast(
-                playerCamera.transform.position,
-                direction,
-                out RaycastHit hit,
-                range))
+            if (Physics.Raycast(playerCamera.transform.position, direction, out RaycastHit hit, range))
             {
-                TargetHealth target =
-                    hit.collider.GetComponentInParent<TargetHealth>();
-
+                TargetHealth target = hit.collider.GetComponentInParent<TargetHealth>();
                 if (target != null)
-                {
                     target.TakeDamage(damage);
-                }
             }
         }
 
-        Debug.Log("Выстрел! Патронов: " + currentAmmo);
+        Debug.Log("Shot fired. Ammo: " + currentAmmo);
     }
 
     private void Reload()
     {
-        if (currentAmmo >= magazineSize || reserveAmmo <= 0)
+        if (isReloading || currentAmmo >= magazineSize || reserveAmmo <= 0)
             return;
 
         StartCoroutine(ReloadCoroutine());
@@ -138,25 +118,32 @@ public class Shotgun : MonoBehaviour
     private IEnumerator ReloadCoroutine()
     {
         isReloading = true;
+        Debug.Log("Reloading...");
 
-        Debug.Log("Перезарядка...");
-
-        yield return new WaitForSeconds(reloadTime);
+        PlayClip(pumpOpenClip);
 
         int neededAmmo = magazineSize - currentAmmo;
+        int ammoToLoad = Mathf.Min(neededAmmo, reserveAmmo);
 
-        int ammoToLoad = Mathf.Min(
-            neededAmmo,
-            reserveAmmo
-        );
+        // Play shell insert sounds spaced over reload time.
+        float perShell = ammoToLoad > 0 ? reloadTime / ammoToLoad : reloadTime;
+        for (int i = 0; i < ammoToLoad; i++)
+        {
+            PlayClip(reloadClip);
+            currentAmmo++;
+            reserveAmmo--;
+            yield return new WaitForSeconds(perShell);
+        }
 
-        currentAmmo += ammoToLoad;
-        reserveAmmo -= ammoToLoad;
-
+        PlayClip(pumpCloseClip);
         isReloading = false;
+        Debug.Log("Reloaded. Ammo: " + currentAmmo);
+    }
 
-        Debug.Log(
-            "Перезаряжено! Патронов: " + currentAmmo
-        );
+    private void PlayClip(AudioClip clip)
+    {
+        if (clip == null || audioSource == null)
+            return;
+        audioSource.PlayOneShot(clip);
     }
 }

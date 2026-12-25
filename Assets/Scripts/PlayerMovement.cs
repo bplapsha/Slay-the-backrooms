@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 [RequireComponent(typeof(CharacterController))]
@@ -36,7 +35,6 @@ public class PlayerMovement : MonoBehaviour
         if (cameraTransform == null)
         {
             Camera cam = GetComponentInChildren<Camera>();
-
             if (cam != null)
                 cameraTransform = cam.transform;
         }
@@ -44,7 +42,6 @@ public class PlayerMovement : MonoBehaviour
         if (cameraTransform != null)
         {
             cameraPitch = cameraTransform.localEulerAngles.x;
-
             if (cameraPitch > 180f)
                 cameraPitch -= 360f;
         }
@@ -60,7 +57,7 @@ public class PlayerMovement : MonoBehaviour
     {
         HandleMovement();
         HandleMouseLook();
-        HandleGravity();
+        HandleGravityAndMove();
 
         if (Input.GetKeyDown(KeyCode.Escape))
         {
@@ -77,26 +74,18 @@ public class PlayerMovement : MonoBehaviour
 
     private void HandleMovement()
     {
-        // A/D - влево и вправо
-        // W/S - вперед и назад
+        // A/D = strafe left/right, W/S = forward/backward.
         float x = Input.GetAxisRaw("Horizontal");
         float z = Input.GetAxisRaw("Vertical");
 
         Vector3 input = new Vector3(x, 0f, z);
-
         if (input.sqrMagnitude > 1f)
             input.Normalize();
 
-        Vector3 moveDir =
-            transform.right * input.x +
-            transform.forward * input.z;
-
+        Vector3 moveDir = transform.right * input.x + transform.forward * input.z;
         Vector3 targetVelocity = moveDir * speed;
 
-        float accel = input.sqrMagnitude > 0.01f
-            ? acceleration
-            : deceleration;
-
+        float accel = input.sqrMagnitude > 0.01f ? acceleration : deceleration;
         currentHorizontalVelocity = Vector3.MoveTowards(
             currentHorizontalVelocity,
             targetVelocity,
@@ -115,26 +104,16 @@ public class PlayerMovement : MonoBehaviour
         float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
         float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
 
-        // Поворот персонажа вправо и влево
-        transform.Rotate(Vector3.up * mouseX);
+        // Rotate player body left/right only (yaw). No roll/tilt.
+        transform.Rotate(0f, mouseX, 0f, Space.Self);
 
-        // Поворот камеры вверх и вниз
+        // Pitch camera up/down.
         cameraPitch -= mouseY;
-
-        cameraPitch = Mathf.Clamp(
-            cameraPitch,
-            -verticalLimit,
-            verticalLimit
-        );
-
-        cameraTransform.localRotation = Quaternion.Euler(
-            cameraPitch,
-            0f,
-            0f
-        );
+        cameraPitch = Mathf.Clamp(cameraPitch, -verticalLimit, verticalLimit);
+        cameraTransform.localRotation = Quaternion.Euler(cameraPitch, 0f, 0f);
     }
 
-    private void HandleGravity()
+    private void HandleGravityAndMove()
     {
         if (controller.isGrounded && velocity.y < 0f)
             velocity.y = groundedGravity;
@@ -144,14 +123,11 @@ public class PlayerMovement : MonoBehaviour
 
         if (controller.isGrounded && Input.GetButtonDown("Jump"))
         {
-            velocity.y = Mathf.Sqrt(
-                jumpHeight * -2f * gravity
-            );
+            velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
         }
 
-        Vector3 totalVelocity =
-            currentHorizontalVelocity + velocity;
-
+        // Single CharacterController.Move call per frame for stable collision.
+        Vector3 totalVelocity = currentHorizontalVelocity + Vector3.up * velocity.y;
         controller.Move(totalVelocity * Time.deltaTime);
     }
 }
